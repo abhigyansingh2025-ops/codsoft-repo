@@ -1,46 +1,37 @@
-#include <stdio.h>
+import pandas as pd
+from sklearn.model_selection import train_test_split
+from sklearn.preprocessing import StandardScaler
+from sklearn.linear_model import LogisticRegression
+from sklearn.metrics import classification_report, confusion_matrix
+from imblearn.over_sampling import SMOTE
 
-int main() {
-    float amount;
-    int internationalTransaction;
-    int unusualLocation;
-    int multipleTransactions;
-    int fraudScore = 0; 
+# Load dataset
+df = pd.read_csv("creditcard.csv")
 
-    printf("Credit Card Fraud Detection System\n");
+# Separate features and target
+X = df.drop("Class", axis=1)
+y = df["Class"]
 
-    printf("Enter transaction amount: ");
-    scanf("%f", &amount);
+# Normalize Time and Amount columns
+scaler = StandardScaler()
+X[["Time", "Amount"]] = scaler.fit_transform(X[["Time", "Amount"]])
 
-    printf("International Transaction? (1=Yes, 0=No): ");
-    scanf("%d", &internationalTransaction);
+# Split dataset into training and testing sets
+X_train, X_test, y_train, y_test = train_test_split(
+    X, y, test_size=0.2, random_state=42, stratify=y
+)
 
-    printf("Unusual Location? (1=Yes, 0=No): ");
-    scanf("%d", &unusualLocation);
+# Handle class imbalance using SMOTE
+smote = SMOTE(random_state=42)
+X_train, y_train = smote.fit_resample(X_train, y_train)
 
-    printf("Multiple Transactions in Short Time? (1=Yes, 0=No): ");
-    scanf("%d", &multipleTransactions);
+# Train Logistic Regression model
+model = LogisticRegression(max_iter=1000)
+model.fit(X_train, y_train)
 
-    
+# Predict on test data
+y_pred = model.predict(X_test)
 
-    if (amount > 50000)
-        fraudScore++;
-
-    if (internationalTransaction)
-        fraudScore++;
-
-    if (unusualLocation)
-        fraudScore++;
-
-    if (multipleTransactions)
-        fraudScore++;
-
-    printf("\nResult:\n");
-
-    if (fraudScore >= 2)
-        printf("Fraudulent Transaction Detected!\n");
-    else
-        printf("Genuine Transaction.\n");
-
-    return 0;
-}
+# Evaluate the model
+print("Confusion Matrix:\n", confusion_matrix(y_test, y_pred))
+print("\nClassification Report:\n", classification_report(y_test, y_pred))
